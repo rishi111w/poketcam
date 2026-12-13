@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CyberSafe Demo</title>
+<meta name="description" content="A safe, educational demo that simulates a document transfer using fake sample files only. Nothing is read from your device or sent anywhere.">
+<style>
+:root{
+  --bg:#0d1320; --panel:#141c2e; --panel2:#1a2439; --line:#27334e;
+  --text:#e7edf7; --muted:#92a0ba; --accent:#4da3ff; --accent-ink:#06182e;
+  --ok:#5fd6a4; --warn:#f3b84b; --bad:#ff7a85;
+  --r:14px; --r-sm:8px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Roboto Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--font);
+  background-image:radial-gradient(1200px 500px at 80% -10%,#16233f 0,transparent 60%)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 48px}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;letter-spacing:.2px}
+.brand svg{width:30px;height:30px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.dot.busy{background:var(--warn)}
+
+/* banner: the one memorable element */
+.banner{border:1px solid #2c4a73;background:linear-gradient(90deg,#122543,#141c2e);border-radius:var(--r);
+  padding:16px 18px;display:grid;gap:4px;margin-bottom:18px}
+.banner h1{margin:0;font-size:clamp(1.3rem,4.5vw,1.9rem);line-height:1.2}
+.banner p{margin:0;color:var(--muted);max-width:68ch}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fact{font-size:.85rem;padding:4px 10px;border-radius:6px;background:#0f2a22;color:var(--ok);border:1px solid #1f5a45}
+
+/* layout */
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:1.1fr .9fr}}
+.col{display:grid;gap:16px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h2{margin:0 0 4px;font-size:1.05rem}
+.card .sub{margin:0 0 14px;color:var(--muted);font-size:.93rem}
+.step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);
+  color:var(--accent-ink);font-size:.8rem;font-weight:700;margin-right:8px;vertical-align:1px}
+
+/* device */
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+dt{color:var(--muted)} dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.note{font-size:.85rem;color:var(--muted);margin:12px 0 0}
+
+/* consent */
+.consent{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--panel2);cursor:pointer}
+.consent input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.consent span{font-size:.95rem}
+
+/* docs */
+.docs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.doc{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--panel2);cursor:pointer;min-height:56px}
+.doc input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.doc .meta{flex:1;min-width:0}
+.doc .name{font-weight:600;overflow-wrap:anywhere}
+.doc .info{font-size:.82rem;color:var(--muted)}
+.tag{font-size:.72rem;padding:2px 8px;border-radius:999px;background:#3a2f12;color:var(--warn);border:1px solid #6b5420;white-space:nowrap}
+.docs[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+/* buttons */
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:var(--r-sm);cursor:pointer;
+  border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:not(:disabled):hover{filter:brightness(1.1)}
+
+/* transfer */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px;padding:0;list-style:none;font-size:.78rem;text-align:center}
+.flow li{padding:8px 2px;border-radius:6px;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
+.flow li.on{border-color:var(--accent);color:var(--text)}
+.flow li.done{border-color:#1f5a45;color:var(--ok)}
+.bar{height:12px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s linear}
+.status{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted);margin-top:6px}
+.result{margin-top:14px;padding:12px;border-radius:var(--r-sm);background:#0f2a22;border:1px solid #1f5a45;color:var(--ok);display:none}
+.result.show{display:block}
+
+/* log */
+#log{margin:0;padding:12px;list-style:none;background:#0a0f1a;border:1px solid var(--line);border-radius:var(--r-sm);
+  font:.82rem/1.6 var(--mono);height:230px;overflow:auto}
+#log li{color:var(--muted);overflow-wrap:anywhere}
+#log li b{color:var(--accent);font-weight:600}
+#log li.ok{color:var(--ok)} #log li.warn{color:var(--warn)}
+
+details{margin-top:4px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+ul.plain{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:.93rem}
+ul.plain li{margin:4px 0}
+footer{margin-top:28px;color:var(--muted);font-size:.85rem;text-align:center}
+@media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13.2 12 15 7-1.800 12-7.500 12-15V7L16 2Z" stroke="#4da3ff" stroke-width="2"/><path d="m11 16 4 4 7-8" stroke="#5fd6a4" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    CyberSafe Demo
+  </div>
+  <div class="pill" role="status"><span class="dot" id="dot"></span><span id="state">Idle</span></div>
+</header>
+
+<section class="banner" aria-labelledby="t">
+  <h1 id="t">See how a file transfer works, without risking a single real file.</h1>
+  <p>This is a training demo. You will pick built-in sample documents and watch a simulated transfer. Nothing on your device is read, and nothing is sent over the internet.</p>
+  <div class="facts">
+    <span class="fact">No file picker</span>
+    <span class="fact">No uploads</span>
+    <span class="fact">No cookies or storage</span>
+    <span class="fact">No background activity</span>
+  </div>
+</section>
+
+<main class="grid">
+  <div class="col">
+
+    <section class="card" aria-labelledby="h1">
+      <h2 id="h1"><span class="step">1</span>Give permission</h2>
+      <p class="sub">Nothing can be selected until you agree.</p>
+      <label class="consent">
+        <input type="checkbox" id="consent">
+        <span>I understand this demo only uses <strong>fake sample documents</strong> built into this page. It will not access my files, and I can stop at any time.</span>
+      </label>
+    </section>
+
+    <section class="card" aria-labelledby="h2">
+      <h2 id="h2"><span class="step">2</span>Choose sample documents</h2>
+      <p class="sub">These are made-up files that exist only in this page.</p>
+      <ul class="docs" id="docs" aria-disabled="true"></ul>
+      <div class="row">
+        <button class="primary" id="start" disabled>Start simulated transfer</button>
+        <button id="cancel" disabled>Cancel</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h3">
+      <h2 id="h3"><span class="step">3</span>Watch the transfer</h2>
+      <p class="sub">A pretend scan, encryption, send and verify. All fake.</p>
+      <ol class="flow" id="flow">
+        <li>Scan</li><li>Encrypt</li><li>Send</li><li>Verify</li>
+      </ol>
+      <div class="bar" role="progressbar" aria-label="Simulated transfer progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barwrap"><i id="bar"></i></div>
+      <div class="status"><span id="current">Waiting to start</span><span id="pct">0%</span></div>
+      <div class="result" id="result" role="status"></div>
+    </section>
+
+  </div>
+
+  <div class="col">
+
+    <section class="card" aria-labelledby="h4">
+      <h2 id="h4">Your device</h2>
+      <p class="sub">Detected from your browser’s own settings. Shown here only.</p>
+      <dl>
+        <dt>Operating system</dt><dd id="os">…</dd>
+        <dt>Browser</dt><dd id="br">…</dd>
+        <dt>Screen</dt><dd id="sc">…</dd>
+        <dt>Input</dt><dd id="in">…</dd>
+      </dl>
+      <p class="note" id="ostip"></p>
+    </section>
+
+    <section class="card" aria-labelledby="h5">
+      <h2 id="h5">Live activity log</h2>
+      <p class="sub">Every action this page takes appears here.</p>
+      <ul id="log" tabindex="0" aria-live="polite" aria-label="Activity log"></ul>
+      <div class="row"><button id="clear">Clear log</button></div>
+    </section>
+
+    <section class="card" aria-labelledby="h6">
+      <h2 id="h6">Privacy notice</h2>
+      <details open>
+        <summary>What this page does</summary>
+        <ul class="plain">
+          <li>Detects your OS and browser from information your browser already shares with every site.</li>
+          <li>Shows a built-in list of fake documents.</li>
+          <li>Runs a timer-based animation after you click Start.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>What this page never does</summary>
+        <ul class="plain">
+          <li>Open a file picker or read any file, photo or folder on your device.</li>
+          <li>Send, upload or collect any data. It makes no network requests of its own.</li>
+          <li>Use cookies, local storage, trackers or analytics.</li>
+          <li>Run anything in the background. Closing the tab ends everything.</li>
+        </ul>
+      </details>
+    </section>
+
+  </div>
+</main>
+
+<footer>CyberSafe Demo is for education only. All documents, names and checksums shown are invented.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- Fake sample documents (built in, never read from device) ---------- */
+  var DOCS = [
+    {id:"d1", name:"Sample_Invoice_0001.pdf",      kb:240},
+    {id:"d2", name:"Demo_Employee_List.xlsx",      kb:520},
+    {id:"d3", name:"Fake_Meeting_Notes.docx",      kb:96},
+    {id:"d4", name:"Example_Project_Plan.pptx",    kb:1380},
+    {id:"d5", name:"Test_Photo_Placeholder.png",   kb:810}
+  ];
+
+  /* ---------- Logging ---------- */
+  var logEl = $("log");
+  function log(msg, cls){
+    var li = document.createElement("li");
+    if (cls) li.className = cls;
+    var t = new Date().toLocaleTimeString([], {hour12:false});
+    var b = document.createElement("b");
+    b.textContent = t + " ";
+    li.appendChild(b);
+    li.appendChild(document.createTextNode(msg));
+    logEl.appendChild(li);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  /* ---------- OS / browser detection (local only) ---------- */
+  function detect(){
+    var ua = navigator.userAgent || "";
+    var hint = (navigator.userAgentData && navigator.userAgentData.platform) || "";
+    var os = "Unknown";
+    if (/android/i.test(ua) || /android/i.test(hint)) os = "Android";
+    else if (/windows/i.test(ua) || /windows/i.test(hint)) os = "Windows";
+    else if (/iphone|ipad|ipod/i.test(ua)) os = "iOS";
+    else if (/mac/i.test(ua) || /mac/i.test(hint)) os = "macOS";
+    else if (/cros/i.test(ua)) os = "ChromeOS";
+    else if (/linux/i.test(ua) || /linux/i.test(hint)) os = "Linux";
+
+    var br = "Unknown";
+    if (/edg\//i.test(ua)) br = "Microsoft Edge";
+    else if (/opr\/|opera/i.test(ua)) br = "Opera";
+    else if (/samsungbrowser/i.test(ua)) br = "Samsung Internet";
+    else if (/firefox|fxios/i.test(ua)) br = "Firefox";
+    else if (/chrome|crios/i.test(ua)) br = "Chrome";
+    else if (/safari/i.test(ua)) br = "Safari";
+
+    var touch = (navigator.maxTouchPoints || 0) > 0;
+    return {os:os, br:br, touch:touch};
+  }
+  function showDevice(){
+    var d = detect();
+    $("os").textContent = d.os;
+    $("br").textContent = d.br;
+    $("sc").textContent = window.screen.width + " × " + window.screen.height;
+    $("in").textContent = d.touch ? "Touch" : "Mouse / keyboard";
+    var tips = {
+      Android:"Tip: on Android, keep your phone updated and install apps only from Google Play.",
+      Windows:"Tip: on Windows, keep Windows Update and Microsoft Defender turned on.",
+      iOS:"Tip: on iPhone and iPad, install updates promptly and use the App Store only.",
+      macOS:"Tip: on Mac, keep macOS updated and leave Gatekeeper switched on.",
+      Linux:"Tip: on Linux, apply package updates regularly.",
+      ChromeOS:"Tip: ChromeOS updates itself, so restart when asked."
+    };
+    $("ostip").textContent = tips[d.os] || "Tip: keep your device and browser up to date.";
+    log("Detected " + d.os + " / " + d.br + ". Nothing was sent anywhere.", "ok");
+  }
+
+  /* ---------- Render sample docs ---------- */
+  var docsEl = $("docs");
+  DOCS.forEach(function(d){
+    var li = document.createElement("li");
+    var label = document.createElement("label");
+    label.className = "doc";
+    var cb = document.createElement("input");
+    cb.type = "checkbox"; cb.value = d.id; cb.disabled = true;
+    var meta = document.createElement("span");
+    meta.className = "meta";
+    var n = document.createElement("div"); n.className = "name"; n.textContent = d.name;
+    var i = document.createElement("div"); i.className = "info";
+    i.textContent = (d.kb >= 1024 ? (d.kb/1024).toFixed(1) + " MB" : d.kb + " KB") + " · fake data";
+    meta.appendChild(n); meta.appendChild(i);
+    var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "SAMPLE";
+    label.appendChild(cb); label.appendChild(meta); label.appendChild(tag);
+    li.appendChild(label); docsEl.appendChild(li);
+  });
+  var boxes = function(){ return Array.prototype.slice.call(docsEl.querySelectorAll("input")); };
+
+  /* ---------- State ---------- */
+  var running = false, timer = null;
+  function setState(txt, busy){
+    $("state").textContent = txt;
+    $("dot").className = "dot" + (busy ? " busy" : "");
+  }
+  function refresh(){
+    var consent = $("consent").checked;
+    docsEl.setAttribute("aria-disabled", String(!consent));
+    boxes().forEach(function(b){ b.disabled = !consent || running; });
+    var any = boxes().some(function(b){ return b.checked; });
+    $("start").disabled = !(consent && any && !running);
+    $("cancel").disabled = !running;
+    $("consent").disabled = running;
+  }
+
+  $("consent").addEventListener("change", function(){
+    if (this.checked){
+      log("Permission given. Sample documents unlocked.", "ok");
+    } else {
+      boxes().forEach(function(b){ b.checked = false; });
+      log("Permission withdrawn. Selections cleared.", "warn");
+    }
+    refresh();
+  });
+  docsEl.addEventListener("change", function(e){
+    if (e.target.type === "checkbox"){
+      var d = DOCS.filter(function(x){ return x.id === e.target.value; })[0];
+      log((e.target.checked ? "Selected " : "Unselected ") + d.name + " (fake).");
+    }
+    refresh();
+  });
+
+  /* ---------- Simulated transfer (timers only, no network) ---------- */
+  var STAGES = ["Scanning","Encrypting (pretend)","Sending (pretend)","Verifying"];
+  function fakeHash(){
+    var s = "", h = "0123456789abcdef";
+    for (var i = 0; i < 16; i++) s += h[Math.floor(Math.random()*16)];
+    return s;
+  }
+  function resetFlow(){
+    Array.prototype.forEach.call($("flow").children, function(li){ li.className = ""; });
+    $("bar").style.width = "0%"; $("pct").textContent = "0%";
+    $("barwrap").setAttribute("aria-valuenow", "0");
+    $("result").className = "result";
+  }
+  function progress(p){
+    p = Math.min(100, Math.round(p));
+    $("bar").style.width = p + "%"; $("pct").textContent = p + "%";
+    $("barwrap").setAttribute("aria-valuenow", String(p));
+  }
+  function stop(msg, cls){
+    clearInterval(timer); timer = null; running = false;
+    setState("Idle", false); refresh();
+    if (msg) log(msg, cls);
+  }
+
+  $("start").addEventListener("click", function(){
+    var chosen = DOCS.filter(function(d){
+      return boxes().some(function(b){ return b.checked && b.value === d.id; });
+    });
+    if (!chosen.length || !$("consent").checked) return;
+    running = true; resetFlow(); refresh(); setState("Simulating", true);
+    log("Starting SIMULATED transfer of " + chosen.length + " fake file(s). No network is used.", "warn");
+
+    var total = chosen.length * STAGES.length, tick = 0, ticksPerStage = 6, step = 0, fileIdx = 0, stage = 0;
+    var totalTicks = total * ticksPerStage;
+    function announce(){
+      var f = chosen[fileIdx];
+      $("current").textContent = STAGES[stage] + ": " + f.name;
+      Array.prototype.forEach.call($("flow").children, function(li, i){
+        li.className = i < stage ? "done" : (i === stage ? "on" : "");
+      });
+      log(STAGES[stage] + " " + f.name + " [fake]");
+    }
+    announce();
+    timer = setInterval(function(){
+      tick++; step++;
+      progress(tick / totalTicks * 100);
+      if (step >= ticksPerStage){
+        step = 0; stage++;
+        if (stage >= STAGES.length){
+          log("Finished " + chosen[fileIdx].name + ". Fake checksum " + fakeHash(), "ok");
+          stage = 0; fileIdx++;
+        }
+        if (fileIdx >= chosen.length){
+          Array.prototype.forEach.call($("flow").children, function(li){ li.className = "done"; });
+          $("current").textContent = "Complete";
+          var r = $("result");
+          r.textContent = "Simulation complete. " + chosen.length + " fake file(s) “transferred”. No real data was read, sent or stored.";
+          r.className = "result show";
+          stop("Simulation complete. Nothing left this page.", "ok");
+          return;
+        }
+        announce();
+      }
+    }, 250);
+  });
+
+  $("cancel").addEventListener("click", function(){
+    $("current").textContent = "Cancelled";
+    resetFlow();
+    stop("Simulation cancelled by you.", "warn");
+  });
+  $("clear").addEventListener("click", function(){ logEl.textContent = ""; });
+
+  /* ---------- Init ---------- */
+  showDevice();
+  log("Page ready. Waiting for your permission.");
+  refresh();
+})();
+</script>
+</body>
+</html>
